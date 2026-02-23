@@ -1,0 +1,1560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BOBCard — Card Activation</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&family=Sora:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bob: #F47920;
+  --bob-d: #C9610A;
+  --bob-l: #FF9B50;
+  --bob-glow: rgba(244,121,32,0.35);
+  --green: #00C06B;
+  --red: #FF4757;
+  --blue: #4A90E2;
+  --dark: #0A0A0F;
+  --dark2: #111118;
+  --dark3: #18181F;
+  --card-bg: rgba(255,255,255,0.04);
+  --card-border: rgba(255,255,255,0.08);
+  --text-main: #FFFFFF;
+  --text-sub: rgba(255,255,255,0.5);
+  --text-dim: rgba(255,255,255,0.25);
+  --bg-light: #F6F7FA;
+  --text-dark: #1A1A28;
+  --text-mid: #5A6070;
+  --border: #E8EAF0;
+}
+
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html, body { height:100%; overflow:hidden; }
+
+body {
+  font-family:'Nunito', sans-serif;
+  background: var(--dark);
+  display:flex; flex-direction:column;
+  align-items:center; justify-content:flex-start;
+  overflow:hidden;
+}
+
+/* ══════════════════════════════════
+   ANIMATED BACKGROUND
+══════════════════════════════════ */
+.bg-canvas {
+  position:fixed; inset:0; z-index:0; overflow:hidden;
+}
+.bg-orb {
+  position:absolute; border-radius:50%;
+  filter:blur(80px); opacity:0.12;
+  animation:orbFloat 8s ease-in-out infinite;
+}
+.bg-orb:nth-child(1) { width:500px; height:500px; background:var(--bob); top:-100px; left:-100px; animation-delay:0s; }
+.bg-orb:nth-child(2) { width:400px; height:400px; background:#FF6B35; bottom:-80px; right:-80px; animation-delay:3s; }
+.bg-orb:nth-child(3) { width:300px; height:300px; background:var(--bob); top:40%; left:40%; animation-delay:5s; opacity:0.06; }
+@keyframes orbFloat {
+  0%,100% { transform:translate(0,0) scale(1); }
+  33%     { transform:translate(30px,-20px) scale(1.05); }
+  66%     { transform:translate(-20px,30px) scale(0.95); }
+}
+
+/* Grid lines */
+.bg-grid {
+  position:fixed; inset:0; z-index:0;
+  background-image:
+    linear-gradient(rgba(244,121,32,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(244,121,32,0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* ══════════════════════════════════
+   TOPBAR
+══════════════════════════════════ */
+.topbar {
+  width:100%; max-width:600px;
+  display:flex; align-items:center; justify-content:space-between;
+  padding:14px 20px 10px;
+  position:relative; z-index:20; flex-shrink:0;
+}
+.logo-wrap { display:flex; align-items:center; gap:10px; }
+.logo-b {
+  width:34px; height:34px; border-radius:9px;
+  background:linear-gradient(135deg, var(--bob), var(--bob-d));
+  display:flex; align-items:center; justify-content:center;
+  font-size:18px; font-weight:900; font-style:italic; color:white;
+  box-shadow:0 4px 16px var(--bob-glow), inset 0 1px 0 rgba(255,255,255,0.2);
+  position:relative; overflow:hidden;
+}
+.logo-b::after {
+  content:''; position:absolute; inset:0;
+  background:linear-gradient(135deg, rgba(255,255,255,0.15), transparent);
+}
+.logo-text { display:flex; flex-direction:column; gap:1px; }
+.logo-name { font-family:'Sora',sans-serif; font-size:15px; font-weight:800; color:white; letter-spacing:2px; }
+.logo-tag  { font-size:7px; font-weight:700; color:var(--bob); letter-spacing:2.5px; text-transform:uppercase; }
+
+.tb-right { display:flex; gap:8px; align-items:center; }
+.spd-btn {
+  padding:6px 13px; border-radius:20px;
+  background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1);
+  color:var(--text-dim); font-family:'JetBrains Mono',monospace;
+  font-size:11px; font-weight:600; cursor:pointer; transition:all 0.2s;
+}
+.spd-btn:hover { border-color:var(--bob); color:var(--bob); }
+.play-btn {
+  display:flex; align-items:center; gap:7px;
+  padding:7px 16px; border-radius:20px;
+  background:linear-gradient(135deg, rgba(244,121,32,0.2), rgba(244,121,32,0.1));
+  border:1px solid rgba(244,121,32,0.35);
+  color:var(--bob); font-family:'Nunito',sans-serif;
+  font-size:12px; font-weight:800; cursor:pointer; transition:all 0.2s;
+}
+.play-btn:hover { background:linear-gradient(135deg, rgba(244,121,32,0.3), rgba(244,121,32,0.15)); }
+.play-btn.active { background:rgba(255,255,255,0.05); border-color:rgba(255,255,255,0.12); color:var(--text-sub); }
+
+/* ══════════════════════════════════
+   PHONE STAGE
+══════════════════════════════════ */
+.stage {
+  display:flex; align-items:center; justify-content:center;
+  gap:22px; position:relative; z-index:10; flex-shrink:0;
+}
+
+.nav-btn {
+  width:42px; height:42px; border-radius:50%;
+  background:rgba(255,255,255,0.04);
+  border:1px solid rgba(255,255,255,0.08);
+  color:var(--text-dim); font-size:22px;
+  display:flex; align-items:center; justify-content:center;
+  cursor:pointer; transition:all 0.25s; user-select:none; flex-shrink:0;
+}
+.nav-btn:hover:not([disabled]) { background:rgba(244,121,32,0.12); border-color:var(--bob); color:var(--bob); transform:scale(1.05); }
+.nav-btn[disabled] { opacity:0.15; cursor:not-allowed; pointer-events:none; }
+
+/* Phone shell */
+.phone {
+  width:300px; flex-shrink:0;
+  background:#06060C;
+  border-radius:50px;
+  border:2px solid rgba(255,255,255,0.12);
+  box-shadow:
+    0 0 0 1px rgba(255,255,255,0.04),
+    0 40px 80px rgba(0,0,0,0.9),
+    0 0 0 8px rgba(244,121,32,0.04),
+    0 0 60px rgba(244,121,32,0.08);
+  overflow:hidden; position:relative;
+}
+.phone::before {
+  content:''; position:absolute; inset:-1px;
+  border-radius:50px;
+  background:linear-gradient(135deg, rgba(244,121,32,0.15), transparent 40%, transparent 60%, rgba(244,121,32,0.08));
+  pointer-events:none; z-index:100;
+}
+
+.p-notch {
+  height:32px; background:#06060C;
+  display:flex; align-items:center; justify-content:center;
+  position:relative; z-index:5;
+}
+.p-island { width:88px; height:18px; background:#000; border-radius:0 0 12px 12px; }
+.p-time {
+  position:absolute; left:18px;
+  font-family:'JetBrains Mono',monospace; font-size:9px; font-weight:600;
+  color:rgba(255,255,255,0.5);
+}
+.p-signal { position:absolute; right:18px; font-size:9px; color:rgba(255,255,255,0.4); }
+
+/* Autoplay timer bar */
+.p-timerbar {
+  position:absolute; top:32px; left:0; right:0; height:2px;
+  background:transparent; z-index:50; overflow:hidden;
+}
+.p-timerfill {
+  height:100%; width:0%;
+  background:linear-gradient(90deg, var(--bob), var(--bob-l));
+  transition:width 0.08s linear;
+  box-shadow:0 0 6px var(--bob-glow);
+}
+
+.p-screen {
+  height:580px; position:relative; overflow:hidden;
+  background:var(--bg-light);
+}
+
+.p-chin {
+  height:26px; background:#06060C;
+  display:flex; align-items:center; justify-content:center;
+}
+.p-chin-bar { width:80px; height:4px; background:rgba(255,255,255,0.12); border-radius:2px; }
+
+/* ══════════════════════════════════
+   SCREEN BASE
+══════════════════════════════════ */
+.screen {
+  position:absolute; inset:0;
+  background:var(--bg-light);
+  opacity:0; transform:translateX(110%);
+  transition:transform 0.45s cubic-bezier(0.4,0,0.2,1), opacity 0.3s ease;
+  pointer-events:none; overflow-y:auto; overflow-x:hidden;
+}
+.screen::-webkit-scrollbar { display:none; }
+.screen.active { opacity:1; transform:translateX(0); pointer-events:all; }
+
+/* Dark screens */
+.screen.dark-screen { background:var(--dark2); }
+
+/* ══════════════════════════════════
+   SHARED COMPONENTS
+══════════════════════════════════ */
+/* Orange header bar */
+.s-hdr {
+  background:linear-gradient(135deg, var(--bob), #E56810);
+  padding:14px 16px 12px;
+  display:flex; align-items:center; justify-content:space-between;
+  position:relative; overflow:hidden;
+}
+.s-hdr::after {
+  content:''; position:absolute; top:-20px; right:-20px;
+  width:80px; height:80px; border-radius:50%;
+  background:rgba(255,255,255,0.07);
+}
+.s-hdr::before {
+  content:''; position:absolute; bottom:-15px; left:30%;
+  width:60px; height:60px; border-radius:50%;
+  background:rgba(255,255,255,0.05);
+}
+.hdr-logo { display:flex; align-items:center; gap:8px; position:relative; }
+.hdr-b {
+  width:26px; height:26px; border-radius:6px;
+  background:rgba(255,255,255,0.2);
+  display:flex; align-items:center; justify-content:center;
+  font-size:14px; font-weight:900; font-style:italic; color:white;
+}
+.hdr-n { font-family:'Sora',sans-serif; font-size:13px; font-weight:800; color:white; letter-spacing:1.5px; }
+.hdr-t { font-size:6px; font-weight:700; color:rgba(255,255,255,0.65); letter-spacing:2px; text-transform:uppercase; }
+.hdr-bell {
+  width:28px; height:28px; border-radius:50%;
+  background:rgba(255,255,255,0.15); border:1px solid rgba(255,255,255,0.2);
+  display:flex; align-items:center; justify-content:center;
+  font-size:12px; position:relative; cursor:pointer;
+}
+.hdr-bell::after {
+  content:''; position:absolute; top:5px; right:6px;
+  width:6px; height:6px; border-radius:50%;
+  background:#FF4757; border:1.5px solid white;
+}
+
+/* Body pad */
+.sb { padding:16px 16px; }
+.sb-tight { padding:12px 16px; }
+
+/* CTA button - the main orange button */
+.cta {
+  width:100%; padding:13px 16px;
+  background:linear-gradient(135deg, var(--bob), #E56810);
+  color:white; border:none; border-radius:14px;
+  font-family:'Nunito',sans-serif; font-weight:900; font-size:13px;
+  cursor:pointer; transition:all 0.2s; letter-spacing:0.5px;
+  display:flex; align-items:center; justify-content:center; gap:8px;
+  position:relative; overflow:hidden;
+  box-shadow:0 6px 20px rgba(244,121,32,0.3);
+}
+.cta::after {
+  content:''; position:absolute; inset:0;
+  background:linear-gradient(to bottom, rgba(255,255,255,0.1), transparent);
+}
+.cta:hover { transform:translateY(-2px); box-shadow:0 10px 28px rgba(244,121,32,0.45); }
+.cta:active { transform:translateY(0); box-shadow:0 4px 12px rgba(244,121,32,0.3); }
+.cta.dim { background:linear-gradient(135deg, #D0D5DD, #BEC3CC); color:rgba(255,255,255,0.7); box-shadow:none; cursor:default; }
+.cta.dim:hover { transform:none; box-shadow:none; }
+.cta.grn { background:linear-gradient(135deg, #00C06B, #00A35C); box-shadow:0 6px 20px rgba(0,192,107,0.35); }
+.cta.grn:hover { box-shadow:0 10px 28px rgba(0,192,107,0.5); }
+
+/* Input field */
+.fld { margin-bottom:13px; }
+.flbl { display:block; font-size:10px; font-weight:800; color:var(--text-mid); margin-bottom:5px; letter-spacing:0.5px; text-transform:uppercase; }
+.finput {
+  width:100%; padding:11px 14px;
+  background:white; border:2px solid var(--border);
+  border-radius:12px; font-family:'Nunito',sans-serif;
+  font-size:12px; color:var(--text-dark);
+  transition:all 0.25s; outline:none;
+}
+.finput.ph { color:#B0B8C8; }
+.finput.act { border-color:var(--bob); background:#FFF8F2; box-shadow:0 0 0 3px rgba(244,121,32,0.1); }
+.finput.ok  { border-color:var(--green); background:#F2FFF8; font-weight:700; box-shadow:0 0 0 3px rgba(0,192,107,0.1); }
+.finput.wr  { padding-right:38px; }
+.frel { position:relative; }
+.ficn { position:absolute; right:12px; top:50%; transform:translateY(-50%); font-size:14px; color:#CBD0DA; }
+
+/* Divider */
+.div { height:1px; background:var(--border); margin:14px 0; }
+
+/* ══════════════════════════════════
+   SCREEN 0 — WELCOME (Behavioral economics hub)
+══════════════════════════════════ */
+#s0 { background:var(--dark2); }
+
+/* Particle canvas inside screen */
+.particle-canvas {
+  position:absolute; inset:0; z-index:0;
+}
+
+.s0-content { position:relative; z-index:2; height:100%; overflow-y:auto; }
+.s0-content::-webkit-scrollbar { display:none; }
+
+/* Hero */
+.s0-hero {
+  background:linear-gradient(160deg, var(--bob) 0%, #E05A00 60%, #C04500 100%);
+  padding:14px 16px 60px;
+  position:relative; overflow:hidden;
+}
+.s0-hero::before {
+  content:''; position:absolute; inset:0;
+  background:url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.04'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* Floating card visual */
+.hero-card {
+  position:absolute; right:-8px; top:8px;
+  width:120px;
+}
+.hc-main {
+  width:100px; height:64px;
+  background:linear-gradient(135deg, rgba(255,255,255,0.25), rgba(255,255,255,0.1));
+  border-radius:10px; border:1px solid rgba(255,255,255,0.3);
+  backdrop-filter:blur(10px);
+  transform:rotate(8deg) translateY(0);
+  animation:cardFloat 3s ease-in-out infinite;
+  box-shadow:0 8px 24px rgba(0,0,0,0.25), inset 0 1px 0 rgba(255,255,255,0.3);
+  position:relative; overflow:hidden;
+}
+.hc-main::before {
+  content:''; position:absolute; left:8px; top:8px;
+  width:22px; height:16px;
+  background:rgba(255,255,255,0.4); border-radius:3px;
+}
+.hc-name { position:absolute; bottom:8px; left:8px; font-size:6px; font-weight:800; color:rgba(255,255,255,0.8); letter-spacing:0.5px; }
+.hc-logo { position:absolute; bottom:6px; right:8px; font-size:10px; font-weight:900; font-style:italic; color:rgba(255,255,255,0.7); letter-spacing:1px; }
+@keyframes cardFloat {
+  0%,100% { transform:rotate(8deg) translateY(0); }
+  50%     { transform:rotate(6deg) translateY(-6px); }
+}
+
+.hc-shadow {
+  width:72px; height:44px;
+  background:linear-gradient(135deg, rgba(255,255,255,0.12), rgba(255,255,255,0.05));
+  border-radius:8px; border:1px solid rgba(255,255,255,0.15);
+  position:absolute; bottom:2px; right:16px;
+  transform:rotate(-5deg);
+  animation:cardFloat2 3s ease-in-out infinite;
+}
+@keyframes cardFloat2 {
+  0%,100% { transform:rotate(-5deg) translateY(0); }
+  50%     { transform:rotate(-3deg) translateY(-4px); }
+}
+
+/* Wave separator */
+.hero-wave {
+  position:absolute; bottom:-1px; left:0; right:0;
+}
+
+/* LOSS AVERSION: Big credit limit reveal */
+.credit-reveal {
+  background:rgba(255,255,255,0.1);
+  border:1px solid rgba(255,255,255,0.2);
+  border-radius:12px; padding:10px 14px; margin-top:12px;
+  backdrop-filter:blur(10px); position:relative;
+}
+.cr-label { font-size:9px; font-weight:700; color:rgba(255,255,255,0.65); letter-spacing:1.5px; text-transform:uppercase; margin-bottom:3px; }
+.cr-amount {
+  font-family:'Sora',sans-serif; font-size:28px; font-weight:800; color:white;
+  text-shadow:0 2px 10px rgba(0,0,0,0.2); letter-spacing:-0.5px;
+}
+.cr-tag {
+  position:absolute; top:-8px; right:10px;
+  background:#FF4757; color:white;
+  font-size:8px; font-weight:800; padding:3px 8px; border-radius:20px;
+  letter-spacing:0.5px; box-shadow:0 2px 8px rgba(255,71,87,0.4);
+  animation:pulse 2s infinite;
+}
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.9;transform:scale(1.03)} }
+
+/* SCARCITY: Countdown timer */
+.countdown-bar {
+  margin:0 16px; margin-top:-20px;
+  background:linear-gradient(135deg, #1C1C28, #14141E);
+  border:1px solid rgba(255,255,255,0.1);
+  border-radius:14px; padding:10px 14px;
+  display:flex; align-items:center; justify-content:space-between;
+  box-shadow:0 8px 24px rgba(0,0,0,0.4);
+  position:relative; z-index:3;
+}
+.cb-left { display:flex; align-items:center; gap:8px; }
+.cb-dot { width:7px; height:7px; border-radius:50%; background:#FF4757; animation:pulse 1.5s infinite; flex-shrink:0; }
+.cb-txt { font-size:10px; font-weight:700; color:rgba(255,255,255,0.6); line-height:1.3; }
+.cb-clock {
+  font-family:'JetBrains Mono',monospace; font-size:18px; font-weight:700;
+  color:var(--bob); letter-spacing:1px;
+}
+
+/* SOCIAL PROOF */
+.social-row {
+  display:flex; gap:8px; margin:14px 16px 10px;
+}
+.sp-card {
+  flex:1; background:white; border-radius:14px;
+  border:1px solid var(--border); padding:11px 12px;
+  text-align:center;
+  box-shadow:0 2px 8px rgba(0,0,0,0.04);
+}
+.sp-num { font-family:'Sora',sans-serif; font-size:16px; font-weight:800; color:var(--text-dark); margin-bottom:2px; }
+.sp-num span { color:var(--bob); }
+.sp-lbl { font-size:9px; font-weight:700; color:var(--text-mid); letter-spacing:0.3px; }
+
+/* GOAL GRADIENT: Progress steps */
+.progress-steps {
+  margin:0 16px 14px; background:white; border-radius:14px;
+  border:1px solid var(--border); padding:13px 14px;
+  box-shadow:0 2px 8px rgba(0,0,0,0.04);
+}
+.ps-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+.ps-title { font-size:11px; font-weight:800; color:var(--text-dark); }
+.ps-pct { font-size:10px; font-weight:800; color:var(--bob); }
+.ps-track { height:5px; background:#F0F2F5; border-radius:3px; overflow:hidden; margin-bottom:11px; }
+.ps-fill {
+  height:100%; width:12%; border-radius:3px;
+  background:linear-gradient(90deg, var(--bob), var(--bob-l));
+  transition:width 1s cubic-bezier(0.4,0,0.2,1);
+  box-shadow:0 0 8px var(--bob-glow);
+}
+.ps-items { display:flex; justify-content:space-between; }
+.ps-item { display:flex; flex-direction:column; align-items:center; gap:4px; }
+.psi-icon {
+  width:28px; height:28px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  font-size:13px; border:2px solid var(--border);
+  background:white; transition:all 0.3s;
+}
+.psi-icon.done { background:var(--bob); border-color:var(--bob); }
+.psi-icon.active { border-color:var(--bob); background:#FFF4ED; animation:stepPulse 2s infinite; }
+.psi-icon.lock { background:#F4F5F8; }
+@keyframes stepPulse { 0%,100%{box-shadow:0 0 0 0 rgba(244,121,32,0.3)} 50%{box-shadow:0 0 0 5px rgba(244,121,32,0)} }
+.psi-lbl { font-size:8px; font-weight:700; color:var(--text-mid); letter-spacing:0.2px; text-align:center; max-width:50px; line-height:1.3; }
+.psi-lbl.done { color:var(--bob); }
+.psi-lbl.active { color:var(--bob); }
+
+/* Benefits grid */
+.s0-benefits { margin:0 16px; }
+.s0-btitle { font-size:11px; font-weight:800; color:var(--text-dark); margin-bottom:9px; letter-spacing:0.3px; }
+.ben-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:14px; }
+.ben-card {
+  background:white; border-radius:13px; border:1px solid var(--border);
+  padding:10px 12px; text-align:center;
+  box-shadow:0 2px 8px rgba(0,0,0,0.04);
+  transition:transform 0.2s;
+}
+.ben-card:hover { transform:translateY(-2px); }
+.bci { font-size:20px; margin-bottom:4px; }
+.bcn { font-size:10px; font-weight:800; color:var(--text-dark); }
+.bcs { font-size:9px; color:var(--text-mid); margin-top:1px; }
+
+.manage-cta {
+  margin:0 16px 16px;
+}
+.btn-pulse-wrap { position:relative; }
+.btn-pulse-wrap::before,
+.btn-pulse-wrap::after {
+  content:''; position:absolute; inset:-3px;
+  border-radius:17px; background:var(--bob); opacity:0;
+  animation:btnPulse 2.5s ease-out infinite;
+}
+.btn-pulse-wrap::after { animation-delay:0.8s; }
+@keyframes btnPulse { 0%{opacity:0.4;transform:scale(1)} 100%{opacity:0;transform:scale(1.06)} }
+
+/* ══════════════════════════════════
+   SCREEN 1,2 — Login (digit/mobile)
+══════════════════════════════════ */
+.digit-row {
+  display:flex; gap:9px; justify-content:center;
+  margin:8px 0 6px;
+}
+.dbox {
+  width:52px; height:58px; border-radius:13px;
+  background:white; border:2px solid var(--border);
+  display:flex; align-items:center; justify-content:center;
+  font-family:'Sora',sans-serif; font-size:24px; font-weight:800; color:var(--text-dark);
+  transition:all 0.25s;
+  box-shadow:0 2px 8px rgba(0,0,0,0.04);
+}
+.dbox.on {
+  border-color:var(--bob); background:linear-gradient(135deg, #FFF4ED, #FFEEDE);
+  color:var(--bob); box-shadow:0 4px 12px rgba(244,121,32,0.2);
+  transform:translateY(-2px);
+}
+
+/* Micro step progress on login */
+.micro-progress {
+  background:linear-gradient(135deg, #FFF4ED, #FFF8F3);
+  border:1px solid rgba(244,121,32,0.2);
+  border-radius:12px; padding:9px 12px; margin-bottom:14px;
+  display:flex; align-items:center; gap:10px;
+}
+.mp-bar-wrap { flex:1; height:4px; background:#F0E8E0; border-radius:2px; overflow:hidden; }
+.mp-bar { height:100%; background:linear-gradient(90deg, var(--bob), var(--bob-l)); border-radius:2px; transition:width 0.6s; }
+.mp-txt { font-size:9px; font-weight:800; color:var(--bob); white-space:nowrap; }
+
+/* Terms */
+.terms-box {
+  background:linear-gradient(135deg, #F8FAFB, #F4F6F9);
+  border:1px solid var(--border); border-radius:12px;
+  padding:10px 12px; margin:12px 0;
+  display:flex; align-items:flex-start; gap:9px;
+}
+.tchk {
+  width:16px; height:16px; border-radius:5px; flex-shrink:0;
+  background:linear-gradient(135deg, var(--bob), #E56810);
+  display:flex; align-items:center; justify-content:center;
+  font-size:9px; color:white; margin-top:1px;
+  box-shadow:0 2px 6px rgba(244,121,32,0.3);
+}
+.ttxt { font-size:9px; color:var(--text-mid); line-height:1.5; }
+.ttxt a { color:var(--bob); font-weight:800; text-decoration:none; }
+
+/* ══════════════════════════════════
+   OTP BOXES
+══════════════════════════════════ */
+.otp-row { display:flex; gap:8px; justify-content:center; margin:10px 0 4px; }
+.obox {
+  width:40px; height:48px; border-radius:12px;
+  background:white; border:2px solid var(--border);
+  display:flex; align-items:center; justify-content:center;
+  font-family:'Sora',sans-serif; font-size:20px; font-weight:800; color:var(--text-dark);
+  transition:all 0.25s;
+  box-shadow:0 2px 6px rgba(0,0,0,0.04);
+}
+.obox.on  { border-color:var(--bob); background:linear-gradient(135deg,#FFF4ED,#FFEEDE); color:var(--bob); box-shadow:0 4px 10px rgba(244,121,32,0.2); transform:scale(1.05); }
+.obox.blink { animation:otpBlink 0.9s ease-in-out infinite; }
+@keyframes otpBlink {
+  0%,100% { border-color:var(--bob); box-shadow:0 0 0 3px rgba(244,121,32,0.15); }
+  50%     { border-color:rgba(244,121,32,0.3); box-shadow:none; }
+}
+
+/* commitment nudge on otp */
+.commit-nudge {
+  background:linear-gradient(135deg, #E8F5E9, #F1F8E9);
+  border:1px solid rgba(0,192,107,0.2);
+  border-radius:12px; padding:9px 12px; margin-bottom:12px;
+  display:flex; align-items:center; gap:9px;
+}
+.cn-icon { font-size:18px; flex-shrink:0; }
+.cn-txt { font-size:10px; font-weight:700; color:#2D6A4F; line-height:1.4; }
+
+/* ══════════════════════════════════
+   VERIFICATION SCREENS
+══════════════════════════════════ */
+.v-hdr {
+  background:linear-gradient(135deg, var(--bob), #E56810);
+  padding:13px 16px; display:flex; align-items:center; gap:10px;
+  position:relative; overflow:hidden;
+}
+.v-hdr::after { content:''; position:absolute; top:-15px; right:-15px; width:60px; height:60px; border-radius:50%; background:rgba(255,255,255,0.07); }
+.v-back { color:white; font-size:18px; font-weight:700; cursor:pointer; }
+.v-title { font-family:'Sora',sans-serif; font-size:13px; font-weight:700; color:white; }
+
+/* anchoring card showing the prize */
+.anchor-card {
+  background:linear-gradient(135deg, #1C1C28, #14141E);
+  border-radius:14px; padding:12px 14px; margin-bottom:14px;
+  border:1px solid rgba(255,255,255,0.08);
+  display:flex; align-items:center; justify-content:space-between;
+}
+.ac-left { display:flex; flex-direction:column; gap:2px; }
+.ac-label { font-size:9px; font-weight:700; color:rgba(255,255,255,0.45); letter-spacing:1px; text-transform:uppercase; }
+.ac-value { font-family:'Sora',sans-serif; font-size:22px; font-weight:800; color:var(--bob); }
+.ac-right .chip {
+  width:32px; height:24px; border-radius:5px;
+  background:linear-gradient(135deg, #D4AF37, #B8962E);
+  box-shadow:0 2px 6px rgba(0,0,0,0.3);
+}
+
+/* Progress near-full on verify */
+.verify-progress {
+  margin-bottom:13px;
+  display:flex; align-items:center; gap:10px;
+}
+.vp-track { flex:1; height:5px; background:#F0F2F5; border-radius:3px; overflow:hidden; }
+.vp-fill {
+  height:100%; width:75%;
+  background:linear-gradient(90deg, var(--bob), var(--bob-l));
+  border-radius:3px; box-shadow:0 0 6px var(--bob-glow);
+}
+.vp-txt { font-size:9px; font-weight:800; color:var(--bob); white-space:nowrap; }
+
+/* ══════════════════════════════════
+   PIN SCREEN — Celebration
+══════════════════════════════════ */
+#s7 { background:var(--dark2); }
+
+.pin-hero {
+  padding:20px 20px 16px; text-align:center;
+  position:relative;
+}
+.pin-badge {
+  width:72px; height:72px; border-radius:50%; margin:0 auto 12px;
+  background:linear-gradient(135deg, var(--bob), #E56810);
+  display:flex; align-items:center; justify-content:center;
+  font-size:32px;
+  box-shadow:0 8px 30px rgba(244,121,32,0.5);
+  animation:badgePop 0.7s cubic-bezier(0.34,1.56,0.64,1) both;
+  position:relative;
+}
+.pin-badge::after {
+  content:''; position:absolute; inset:-6px; border-radius:50%;
+  border:2px solid rgba(244,121,32,0.3);
+  animation:badgeRing 2s ease-out infinite;
+}
+@keyframes badgePop { from{transform:scale(0) rotate(-20deg);opacity:0} to{transform:scale(1) rotate(0);opacity:1} }
+@keyframes badgeRing { 0%{opacity:0.5;transform:scale(1)} 100%{opacity:0;transform:scale(1.4)} }
+
+.pin-title { font-family:'Sora',sans-serif; font-size:16px; font-weight:800; color:white; margin-bottom:4px; }
+.pin-sub { font-size:10px; color:rgba(255,255,255,0.5); line-height:1.5; }
+
+.pin-form {
+  background:rgba(255,255,255,0.05);
+  border:1px solid rgba(255,255,255,0.08);
+  border-radius:16px; padding:16px; margin:0 16px;
+  backdrop-filter:blur(10px);
+}
+.pin-section-label { font-size:10px; font-weight:700; color:rgba(255,255,255,0.5); margin-bottom:8px; letter-spacing:0.5px; text-transform:uppercase; }
+.pin-dots { display:flex; gap:10px; margin-bottom:16px; }
+.pdot {
+  width:44px; height:44px; border-radius:50%;
+  background:rgba(255,255,255,0.07); border:2px solid rgba(255,255,255,0.12);
+  display:flex; align-items:center; justify-content:center;
+  font-size:16px; color:transparent; transition:all 0.25s;
+}
+.pdot.on {
+  background:linear-gradient(135deg, var(--bob), #E56810);
+  border-color:var(--bob); color:white;
+  box-shadow:0 4px 14px rgba(244,121,32,0.4);
+}
+.pdot.retype {
+  background:linear-gradient(135deg, var(--green), #00A35C);
+  border-color:var(--green); color:white;
+  box-shadow:0 4px 14px rgba(0,192,107,0.3);
+}
+
+.setup-illo {
+  display:flex; align-items:center; gap:14px; margin-bottom:16px;
+}
+.illo-phone {
+  width:64px; height:88px; border-radius:12px;
+  background:linear-gradient(145deg, #1e1e2e, #0f0f1a);
+  border:2px solid rgba(255,255,255,0.08);
+  display:flex; align-items:center; justify-content:center;
+  font-size:24px; flex-shrink:0;
+  box-shadow:0 8px 24px rgba(0,0,0,0.4);
+  position:relative; overflow:hidden;
+}
+.illo-phone::before {
+  content:''; position:absolute; inset:0;
+  background:linear-gradient(135deg, rgba(244,121,32,0.15), transparent);
+}
+.illo-text { flex:1; }
+.illo-title { font-family:'Sora',sans-serif; font-size:14px; font-weight:800; color:white; line-height:1.3; margin-bottom:4px; }
+.illo-sub { font-size:10px; color:rgba(255,255,255,0.45); line-height:1.5; }
+
+/* Confetti */
+.confetti-piece {
+  position:absolute; width:8px; height:8px;
+  border-radius:2px; opacity:0;
+  animation:confettiFall 2.5s ease-in forwards;
+}
+@keyframes confettiFall {
+  0%  { opacity:1; transform:translateY(-20px) rotate(0deg); }
+  100%{ opacity:0; transform:translateY(200px) rotate(720deg); }
+}
+
+/* ══════════════════════════════════
+   DOTS NAV
+══════════════════════════════════ */
+.dots-nav { display:flex; gap:6px; align-items:center; margin-top:12px; flex-shrink:0; z-index:10; position:relative; }
+.dot {
+  width:6px; height:6px; border-radius:50%;
+  background:rgba(255,255,255,0.15);
+  cursor:pointer; transition:all 0.3s;
+}
+.dot.active { width:22px; border-radius:3px; background:var(--bob); box-shadow:0 0 8px var(--bob-glow); }
+.dot.done   { background:rgba(244,121,32,0.35); }
+
+/* Tech panel */
+.tech-toggle {
+  display:flex; align-items:center; gap:8px;
+  cursor:pointer; user-select:none;
+  margin-top:10px; flex-shrink:0; z-index:10; position:relative;
+}
+.tt-track {
+  width:36px; height:20px; border-radius:10px;
+  background:rgba(255,255,255,0.07); border:1px solid rgba(255,255,255,0.1);
+  position:relative; transition:background 0.25s;
+}
+.tt-track.on { background:rgba(244,121,32,0.2); border-color:rgba(244,121,32,0.4); }
+.tt-thumb {
+  width:14px; height:14px; border-radius:50%;
+  background:rgba(255,255,255,0.3); position:absolute; top:2px; left:2px;
+  transition:transform 0.25s, background 0.25s;
+}
+.tt-track.on .tt-thumb { transform:translateX(16px); background:var(--bob); }
+.tt-label { font-size:10px; font-weight:700; color:var(--text-dim); letter-spacing:0.3px; }
+.tt-track.on + .tt-label { color:var(--text-sub); }
+
+.tech-panel {
+  width:100%; max-width:600px;
+  background:#0F0F18; border:1px solid rgba(255,255,255,0.07);
+  border-radius:16px; padding:14px 18px;
+  display:none; flex-shrink:0; position:relative; z-index:10;
+  margin-top:8px;
+}
+.tech-panel.show { display:block; }
+.tp-eyebrow { font-size:8px; font-weight:700; color:var(--text-dim); letter-spacing:2.5px; text-transform:uppercase; margin-bottom:10px; }
+.tp-grid { display:flex; flex-wrap:wrap; gap:5px; }
+.tps {
+  display:flex; align-items:center; gap:7px;
+  background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.05);
+  border-radius:9px; padding:7px 10px; transition:all 0.3s;
+}
+.tps.active { background:rgba(244,121,32,0.08); border-color:rgba(244,121,32,0.2); }
+.tps.done   { background:rgba(0,192,107,0.05); border-color:rgba(0,192,107,0.12); }
+.tps-n {
+  width:18px; height:18px; border-radius:50%; flex-shrink:0;
+  background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.08);
+  display:flex; align-items:center; justify-content:center;
+  font-family:'JetBrains Mono',monospace; font-size:8px; font-weight:600; color:var(--text-dim);
+}
+.tps.active .tps-n { background:rgba(244,121,32,0.2); border-color:var(--bob); color:var(--bob); }
+.tps.done   .tps-n { background:rgba(0,192,107,0.15); border-color:var(--green); color:var(--green); }
+.tps-body {}
+.tps-t { font-size:10px; font-weight:700; color:var(--text-dim); }
+.tps.active .tps-t { color:rgba(255,255,255,0.8); }
+.tps.done   .tps-t { color:rgba(255,255,255,0.4); }
+.tps-api { font-family:'JetBrains Mono',monospace; font-size:8px; color:rgba(124,58,237,0.5); margin-top:2px; display:none; }
+.tps.active .tps-api, .tps.done .tps-api { display:block; }
+.tps.active .tps-api { color:#a78bfa; }
+
+/* Bottom bar */
+.btm {
+  width:100%; max-width:600px;
+  display:flex; align-items:center; justify-content:space-between;
+  padding:8px 20px 12px; flex-shrink:0; z-index:10; position:relative;
+}
+.btm-step { font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--text-dim); font-weight:600; }
+.btm-keys { font-size:9px; color:var(--text-dim); font-weight:600; letter-spacing:0.3px; }
+.btm-name { font-size:10px; font-weight:800; color:var(--text-dim); text-align:right; }
+
+/* resend */
+.resend-row { text-align:right; margin-top:5px; font-size:10px; font-weight:700; }
+.r-link { color:var(--bob); cursor:pointer; }
+.r-gray { color:var(--text-mid); }
+
+/* Accessibility: hidden divs for screen */
+.sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); }
+</style>
+</head>
+<body>
+
+<div class="bg-canvas">
+  <div class="bg-orb"></div>
+  <div class="bg-orb"></div>
+  <div class="bg-orb"></div>
+</div>
+<div class="bg-grid"></div>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="logo-wrap">
+    <div class="logo-b">B</div>
+    <div class="logo-text">
+      <div class="logo-name">BOBCARD</div>
+      <div class="logo-tag">Credit Reimagined</div>
+    </div>
+  </div>
+  <div class="tb-right">
+    <button class="spd-btn" id="spdBtn" onclick="cycleSpeed()">1×</button>
+    <button class="play-btn" id="playBtn" onclick="togglePlay()">
+      <span id="playIco">▶</span>
+      <span id="playTxt">Auto-Play</span>
+    </button>
+  </div>
+</div>
+
+<!-- STAGE -->
+<div class="stage">
+  <button class="nav-btn" id="prevBtn" onclick="go(-1)" disabled>‹</button>
+
+  <div class="phone" id="phoneEl">
+    <!-- Notch -->
+    <div class="p-notch">
+      <span class="p-time" id="clk">9:41</span>
+      <div class="p-island"></div>
+      <span class="p-signal">▲▲ 🔋</span>
+    </div>
+    <!-- Timer bar -->
+    <div class="p-timerbar"><div class="p-timerfill" id="timerFill"></div></div>
+
+    <div class="p-screen">
+
+      <!-- ══════════════════════════
+           S0: Welcome — BE Landing
+      ══════════════════════════ -->
+      <div class="screen active" id="s0">
+        <canvas class="particle-canvas" id="particleCanvas"></canvas>
+        <div class="s0-content">
+
+          <!-- Hero Header -->
+          <div class="s0-hero">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;">
+              <div style="position:relative;z-index:2;">
+                <div class="hdr-logo" style="margin-bottom:10px;">
+                  <div class="hdr-b">B</div>
+                  <div>
+                    <div class="hdr-n">BOBCARD</div>
+                    <div class="hdr-t">Credit Reimagined</div>
+                  </div>
+                </div>
+                <div style="font-family:'Sora',sans-serif;font-size:15px;font-weight:800;color:white;line-height:1.4;max-width:165px;">Welcome back, Harsh!</div>
+                <div style="font-size:10px;color:rgba(255,255,255,0.75);max-width:160px;line-height:1.5;margin:4px 0 0;">Your card is ready. One tap to unlock everything.</div>
+              </div>
+              <div class="hero-card">
+                <div class="hc-main">
+                  <div class="hc-name">HARSH PANDEY</div>
+                  <div class="hc-logo">BOB</div>
+                </div>
+                <div class="hc-shadow"></div>
+              </div>
+            </div>
+
+            <!-- LOSS AVERSION: credit limit visual -->
+            <div class="credit-reveal">
+              <div class="cr-tag">Reserved for You</div>
+              <div class="cr-label">Pre-approved Credit Limit</div>
+              <div class="cr-amount">₹97,000</div>
+            </div>
+
+            <!-- Wave -->
+            <svg class="hero-wave" viewBox="0 0 300 30" preserveAspectRatio="none">
+              <path d="M0,20 C75,0 225,40 300,20 L300,30 L0,30 Z" fill="#F6F7FA"/>
+            </svg>
+          </div>
+
+          <!-- SCARCITY: countdown -->
+          <div class="countdown-bar">
+            <div class="cb-left">
+              <div class="cb-dot"></div>
+              <div class="cb-txt">Offer expires in<br><strong style="color:white;">Don't lose your limit</strong></div>
+            </div>
+            <div class="cb-clock" id="countdownEl">23:47:12</div>
+          </div>
+
+          <!-- SOCIAL PROOF -->
+          <div class="social-row">
+            <div class="sp-card">
+              <div class="sp-num"><span>2.3L+</span></div>
+              <div class="sp-lbl">Activated today</div>
+            </div>
+            <div class="sp-card">
+              <div class="sp-num">4.8<span>★</span></div>
+              <div class="sp-lbl">Customer rating</div>
+            </div>
+            <div class="sp-card">
+              <div class="sp-num"><span>98%</span></div>
+              <div class="sp-lbl">Success rate</div>
+            </div>
+          </div>
+
+          <!-- GOAL GRADIENT: endowed progress -->
+          <div class="progress-steps">
+            <div class="ps-header">
+              <div class="ps-title">🏁 Your Activation Journey</div>
+              <div class="ps-pct">1 step done!</div>
+            </div>
+            <div class="ps-track"><div class="ps-fill" id="psBar"></div></div>
+            <div class="ps-items">
+              <div class="ps-item">
+                <div class="psi-icon done">✓</div>
+                <div class="psi-lbl done">Account Created</div>
+              </div>
+              <div class="ps-item">
+                <div class="psi-icon active">📱</div>
+                <div class="psi-lbl active">Verify Identity</div>
+              </div>
+              <div class="ps-item">
+                <div class="psi-icon lock">🔐</div>
+                <div class="psi-lbl">Set PIN</div>
+              </div>
+              <div class="ps-item">
+                <div class="psi-icon lock">🎉</div>
+                <div class="psi-lbl">Activate!</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Benefits -->
+          <div class="s0-benefits">
+            <div class="s0-btitle">Incredible Benefits, just for You!</div>
+            <div class="ben-grid">
+              <div class="ben-card"><div class="bci">🛡️</div><div class="bcn">Secure Payments</div><div class="bcs">256-bit encryption</div></div>
+              <div class="ben-card"><div class="bci">💰</div><div class="bcn">Cashback Rewards</div><div class="bcs">Up to 5% on spends</div></div>
+              <div class="ben-card"><div class="bci">🌍</div><div class="bcn">Global Acceptance</div><div class="bcs">180+ countries</div></div>
+              <div class="ben-card"><div class="bci">📱</div><div class="bcn">UPI Enabled</div><div class="bcs">Cashless &amp; Cardless</div></div>
+            </div>
+          </div>
+
+          <!-- CTA with pulse -->
+          <div class="manage-cta">
+            <div class="btn-pulse-wrap">
+              <button class="cta" onclick="go(1)">
+                💳 Activate My Card Now
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="position:relative;z-index:1;"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+              </button>
+            </div>
+            <div style="text-align:center;margin-top:8px;font-size:9px;color:var(--text-mid);">🔒 RBI regulated · 256-bit encrypted · Takes only 2 minutes</div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ══════════════════════════
+           S1: Login — digits, no mobile
+      ══════════════════════════ -->
+      <div class="screen" id="s1">
+        <div class="s-hdr">
+          <div class="hdr-logo"><div class="hdr-b">B</div><div style="margin-left:8px;"><div class="hdr-n">BOBCARD</div><div class="hdr-t">Credit Reimagined</div></div></div>
+          <div class="hdr-bell">🔔</div>
+        </div>
+        <div class="sb">
+          <!-- Goal gradient nudge -->
+          <div class="micro-progress">
+            <div class="mp-bar-wrap"><div class="mp-bar" style="width:25%;"></div></div>
+            <div class="mp-txt">Step 2 of 4 → Verify</div>
+          </div>
+
+          <div style="font-family:'Sora',sans-serif;font-size:17px;font-weight:800;color:var(--text-dark);margin-bottom:3px;">Login to Continue!</div>
+          <div style="font-size:10px;color:var(--text-mid);margin-bottom:16px;">Last <strong>4 digits</strong> of your Credit Card Number</div>
+
+          <div class="digit-row">
+            <div class="dbox on">4</div>
+            <div class="dbox on">8</div>
+            <div class="dbox on">2</div>
+            <div class="dbox on">4</div>
+          </div>
+
+          <div class="div"></div>
+
+          <div class="fld">
+            <label class="flbl">Your registered mobile number</label>
+            <div class="finput ph" style="font-size:11px;">Please enter the mobile number linked to your card...</div>
+          </div>
+
+          <button class="cta dim">Get OTP</button>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════
+           S2: Login — mobile filled
+      ══════════════════════════ -->
+      <div class="screen" id="s2">
+        <div class="s-hdr">
+          <div class="hdr-logo"><div class="hdr-b">B</div><div style="margin-left:8px;"><div class="hdr-n">BOBCARD</div><div class="hdr-t">Credit Reimagined</div></div></div>
+          <div class="hdr-bell">🔔</div>
+        </div>
+        <div class="sb">
+          <div class="micro-progress">
+            <div class="mp-bar-wrap"><div class="mp-bar" style="width:35%;"></div></div>
+            <div class="mp-txt">Step 2 of 4 → OTP next</div>
+          </div>
+
+          <div style="font-family:'Sora',sans-serif;font-size:17px;font-weight:800;color:var(--text-dark);margin-bottom:3px;">Login to Continue!</div>
+          <div style="font-size:10px;color:var(--text-mid);margin-bottom:16px;">Last <strong>4 digits</strong> of your Credit Card Number</div>
+
+          <div class="digit-row">
+            <div class="dbox on">4</div>
+            <div class="dbox on">8</div>
+            <div class="dbox on">2</div>
+            <div class="dbox on">4</div>
+          </div>
+
+          <div class="div"></div>
+
+          <div class="fld">
+            <label class="flbl">Your registered mobile number</label>
+            <div class="finput act">9009009001</div>
+          </div>
+
+          <button class="cta" onclick="go(1)">
+            Get OTP
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="position:relative;z-index:1;"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════
+           S3: OTP — empty
+      ══════════════════════════ -->
+      <div class="screen" id="s3">
+        <div class="s-hdr">
+          <div class="hdr-logo"><div class="hdr-b">B</div><div style="margin-left:8px;"><div class="hdr-n">BOBCARD</div><div class="hdr-t">Credit Reimagined</div></div></div>
+          <div class="hdr-bell">🔔</div>
+        </div>
+        <div class="sb">
+          <div class="micro-progress">
+            <div class="mp-bar-wrap"><div class="mp-bar" style="width:50%;"></div></div>
+            <div class="mp-txt">Halfway there!</div>
+          </div>
+
+          <!-- Commitment nudge -->
+          <div class="commit-nudge">
+            <div class="cn-icon">🔥</div>
+            <div class="cn-txt">You're on a roll! Just verify the OTP to secure your ₹97,000 card.</div>
+          </div>
+
+          <div style="font-family:'Sora',sans-serif;font-size:17px;font-weight:800;color:var(--text-dark);margin-bottom:3px;">Login to Continue!</div>
+          <div style="font-size:10px;color:var(--text-mid);margin-bottom:12px;">Enter 6 Digit OTP sent to <strong>+91 90090 09001</strong></div>
+
+          <div class="otp-row">
+            <div class="obox blink"></div>
+            <div class="obox"></div>
+            <div class="obox"></div>
+            <div class="obox"></div>
+            <div class="obox"></div>
+            <div class="obox"></div>
+          </div>
+          <div class="resend-row"><span class="r-gray">Resend OTP in 0:30s</span></div>
+
+          <div class="terms-box">
+            <div class="tchk">✓</div>
+            <div class="ttxt">By entering OTP and Proceeding, I agree with <a href="#">Terms &amp; Conditions</a> and <a href="#">Privacy Policy</a> for BOBCARD Activation &amp; Setup.</div>
+          </div>
+
+          <button class="cta dim">Login</button>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════
+           S4: OTP — filled
+      ══════════════════════════ -->
+      <div class="screen" id="s4">
+        <div class="s-hdr">
+          <div class="hdr-logo"><div class="hdr-b">B</div><div style="margin-left:8px;"><div class="hdr-n">BOBCARD</div><div class="hdr-t">Credit Reimagined</div></div></div>
+          <div class="hdr-bell">🔔</div>
+        </div>
+        <div class="sb">
+          <div class="micro-progress">
+            <div class="mp-bar-wrap"><div class="mp-bar" style="width:55%;"></div></div>
+            <div class="mp-txt">Almost verified!</div>
+          </div>
+
+          <div class="commit-nudge">
+            <div class="cn-icon">🔥</div>
+            <div class="cn-txt">You're on a roll! Just verify the OTP to secure your ₹97,000 card.</div>
+          </div>
+
+          <div style="font-family:'Sora',sans-serif;font-size:17px;font-weight:800;color:var(--text-dark);margin-bottom:3px;">Login to Continue!</div>
+          <div style="font-size:10px;color:var(--text-mid);margin-bottom:12px;">Enter 6 Digit OTP sent to <strong>+91 90090 09001</strong></div>
+
+          <div class="otp-row">
+            <div class="obox on">8</div>
+            <div class="obox on">7</div>
+            <div class="obox on">0</div>
+            <div class="obox on">2</div>
+            <div class="obox on">1</div>
+            <div class="obox on">8</div>
+          </div>
+          <div class="resend-row"><span class="r-link">Resend OTP in 0:30s</span></div>
+
+          <div class="terms-box">
+            <div class="tchk">✓</div>
+            <div class="ttxt">By entering OTP and Proceeding, I agree with <a href="#">Terms &amp; Conditions</a> and <a href="#">Privacy Policy</a> for BOBCARD Activation &amp; Setup.</div>
+          </div>
+
+          <button class="cta" onclick="go(1)">
+            Login →
+          </button>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════
+           S5: Verify — blank form
+      ══════════════════════════ -->
+      <div class="screen" id="s5">
+        <div class="v-hdr">
+          <span class="v-back">←</span>
+          <span class="v-title">Enter below details to confirm</span>
+        </div>
+        <div class="sb">
+          <!-- Anchoring: show the prize -->
+          <div class="anchor-card">
+            <div class="ac-left">
+              <div class="ac-label">Your Credit Limit</div>
+              <div class="ac-value">₹97,000</div>
+            </div>
+            <div class="ac-right"><div class="chip"></div></div>
+          </div>
+
+          <!-- Progress nearly done -->
+          <div class="verify-progress">
+            <div class="vp-track"><div class="vp-fill"></div></div>
+            <div class="vp-txt">75% done — almost there!</div>
+          </div>
+
+          <div class="fld">
+            <label class="flbl">Name Embossed on Card</label>
+            <div class="finput ph">Enter name</div>
+          </div>
+          <div class="fld">
+            <label class="flbl">Date of Birth</label>
+            <div class="frel">
+              <div class="finput ph wr">DD/MM/YYYY</div>
+              <div class="ficn">📅</div>
+            </div>
+          </div>
+          <div class="fld">
+            <label class="flbl">Credit Limit</label>
+            <div class="finput ph">₹</div>
+          </div>
+          <div style="font-size:9px;color:var(--text-mid);line-height:1.5;margin-bottom:14px;">ⓘ By proceeding, I accept IndusInd Bank's <span style="color:var(--bob);font-weight:700;">Privacy Policy</span> and consent to use of my information.</div>
+          <button class="cta dim">PROCEED</button>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════
+           S6: Verify — animated fill
+      ══════════════════════════ -->
+      <div class="screen" id="s6">
+        <div class="v-hdr">
+          <span class="v-back">←</span>
+          <span class="v-title">Enter below details to confirm</span>
+        </div>
+        <div class="sb">
+          <div class="anchor-card">
+            <div class="ac-left">
+              <div class="ac-label">Your Credit Limit</div>
+              <div class="ac-value">₹97,000</div>
+            </div>
+            <div class="ac-right"><div class="chip"></div></div>
+          </div>
+
+          <div class="verify-progress">
+            <div class="vp-track"><div class="vp-fill" style="width:85%;"></div></div>
+            <div class="vp-txt">85% — just one more step!</div>
+          </div>
+
+          <div class="fld">
+            <label class="flbl">Name Embossed on Card</label>
+            <div class="finput" id="f-name" style="border-color:var(--border); color:var(--text-dark);">​</div>
+          </div>
+          <div class="fld">
+            <label class="flbl">Date of Birth</label>
+            <div class="frel">
+              <div class="finput wr" id="f-dob" style="border-color:var(--border); color:var(--text-dark);">​</div>
+              <div class="ficn">📅</div>
+            </div>
+          </div>
+          <div class="fld">
+            <label class="flbl">Credit Limit</label>
+            <div class="finput" id="f-limit" style="border-color:var(--border); color:var(--text-dark);">₹</div>
+          </div>
+          <div style="font-size:9px;color:var(--text-mid);line-height:1.5;margin-bottom:14px;">ⓘ By proceeding, I accept IndusInd Bank's <span style="color:var(--bob);font-weight:700;">Privacy Policy</span> and consent to use of my information.</div>
+          <button class="cta" id="proceedBtn" style="opacity:0.35;pointer-events:none;" onclick="go(1)">PROCEED</button>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════
+           S7: Set PIN — celebratory
+      ══════════════════════════ -->
+      <div class="screen" id="s7">
+        <!-- Confetti container -->
+        <div id="confettiContainer" style="position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:50;"></div>
+
+        <!-- Dark gradient top area -->
+        <div style="background:linear-gradient(160deg, #1C1C28, #0F0F1A); padding:20px 16px 24px; position:relative; overflow:hidden;">
+          <!-- Decorative circles -->
+          <div style="position:absolute;top:-30px;right:-30px;width:120px;height:120px;border-radius:50%;background:rgba(244,121,32,0.08);"></div>
+          <div style="position:absolute;bottom:-20px;left:-20px;width:80px;height:80px;border-radius:50%;background:rgba(244,121,32,0.05);"></div>
+
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;position:relative;z-index:2;">
+            <div class="hdr-logo">
+              <div class="hdr-b">B</div>
+              <div style="margin-left:8px;"><div class="hdr-n">BOBCARD</div><div class="hdr-t" style="color:rgba(255,255,255,0.4);">Credit Reimagined</div></div>
+            </div>
+            <div style="font-size:9px;font-weight:800;color:rgba(255,255,255,0.45);cursor:pointer;letter-spacing:0.3px;">Setup Already? Skip</div>
+          </div>
+
+          <div class="setup-illo" style="position:relative;z-index:2;">
+            <div class="illo-phone">📱</div>
+            <div class="illo-text">
+              <div class="illo-title">Set PIN for your<br>BOBCARD Credit Card</div>
+              <div class="illo-sub">Set a 4-digit PIN instantly for your BOBCARD Credit Card</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Light area for form -->
+        <div style="background:#F6F7FA; padding:16px 16px 14px; flex:1;">
+          <!-- full progress -->
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
+            <div class="vp-track" style="flex:1;"><div class="vp-fill" style="width:95%;"></div></div>
+            <div class="vp-txt">Almost there! 🎉</div>
+          </div>
+
+          <div class="pin-form-light">
+            <div class="fld" style="margin-bottom:10px;">
+              <label class="flbl">Enter PIN</label>
+              <div style="display:flex;gap:9px;margin-top:6px;">
+                <div class="dbox on" style="font-size:20px;height:46px;width:46px;border-radius:50%;">●</div>
+                <div class="dbox on" style="font-size:20px;height:46px;width:46px;border-radius:50%;">●</div>
+                <div class="dbox on" style="font-size:20px;height:46px;width:46px;border-radius:50%;">●</div>
+                <div class="dbox on" style="font-size:20px;height:46px;width:46px;border-radius:50%;">●</div>
+              </div>
+            </div>
+            <div class="fld" style="margin-bottom:14px;">
+              <label class="flbl">Re-enter PIN</label>
+              <div style="display:flex;gap:9px;margin-top:6px;">
+                <div class="dbox" style="height:46px;width:46px;border-radius:50%;"></div>
+                <div class="dbox" style="height:46px;width:46px;border-radius:50%;"></div>
+                <div class="dbox" style="height:46px;width:46px;border-radius:50%;"></div>
+                <div class="dbox" style="height:46px;width:46px;border-radius:50%;"></div>
+              </div>
+            </div>
+            <button class="cta grn" onclick="go(1)">
+              🎉 Setup PIN &amp; Activate Card
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /p-screen -->
+    <div class="p-chin"><div class="p-chin-bar"></div></div>
+  </div><!-- /phone -->
+
+  <button class="nav-btn" id="nextBtn" onclick="go(1)">›</button>
+</div><!-- /stage -->
+
+<!-- DOTS -->
+<div class="dots-nav" id="dotsNav">
+  <div class="dot active" onclick="jumpTo(0)"></div>
+  <div class="dot" onclick="jumpTo(1)"></div>
+  <div class="dot" onclick="jumpTo(2)"></div>
+  <div class="dot" onclick="jumpTo(3)"></div>
+  <div class="dot" onclick="jumpTo(4)"></div>
+  <div class="dot" onclick="jumpTo(5)"></div>
+  <div class="dot" onclick="jumpTo(6)"></div>
+  <div class="dot" onclick="jumpTo(7)"></div>
+</div>
+
+<!-- TECH TOGGLE -->
+<div class="tech-toggle" onclick="toggleTech()">
+  <div class="tt-track" id="ttTrack"><div class="tt-thumb"></div></div>
+  <span class="tt-label" id="ttLabel">Show Technical Details</span>
+</div>
+
+<!-- TECH PANEL -->
+<div class="tech-panel" id="techPanel">
+  <div class="tp-eyebrow">Process Steps &amp; API Activity</div>
+  <div class="tp-grid" id="tpGrid">
+    <div class="tps" data-step="0"><div class="tps-n">1</div><div class="tps-body"><div class="tps-t">Welcome / Dashboard</div><div class="tps-api">— no API call</div></div></div>
+    <div class="tps" data-step="1"><div class="tps-n">2</div><div class="tps-body"><div class="tps-t">Card digits entry</div><div class="tps-api">— awaiting input</div></div></div>
+    <div class="tps" data-step="2"><div class="tps-n">3</div><div class="tps-body"><div class="tps-t">Mobile number</div><div class="tps-api">POST /send-otp</div></div></div>
+    <div class="tps" data-step="3"><div class="tps-n">4</div><div class="tps-body"><div class="tps-t">OTP awaiting</div><div class="tps-api">— awaiting input</div></div></div>
+    <div class="tps" data-step="4"><div class="tps-n">5</div><div class="tps-body"><div class="tps-t">OTP validated → Login</div><div class="tps-api">POST /validate-otp → Card Console API</div></div></div>
+    <div class="tps" data-step="5"><div class="tps-n">6</div><div class="tps-body"><div class="tps-t">U Block detected</div><div class="tps-api">card_block_status = "U" → journey paused</div></div></div>
+    <div class="tps" data-step="6"><div class="tps-n">7</div><div class="tps-body"><div class="tps-t">Identity verified → oBlock</div><div class="tps-api">POST /unfreeze-oblock → U block removed ✓</div></div></div>
+    <div class="tps" data-step="7"><div class="tps-n">8</div><div class="tps-body"><div class="tps-t">PIN setup — complete</div><div class="tps-api">POST /set-pin</div></div></div>
+  </div>
+</div>
+
+<!-- BOTTOM BAR -->
+<div class="btm">
+  <div class="btm-step" id="stepEl">01 / 08</div>
+  <div class="btm-keys">← → keys &nbsp;|&nbsp; Space = auto-play</div>
+  <div class="btm-name" id="scrnName">Welcome</div>
+</div>
+
+<script>
+/* ══════════════════════════════
+   CONFIG
+══════════════════════════════ */
+const TOTAL   = 8;
+const NAMES   = ['Welcome','Card Digits','Mobile Number','OTP Empty','OTP Filled','Verify Blank','Verify Filled','Set PIN'];
+const SPEEDS  = [1, 1.5, 2, 0.5];
+const SLABELS = ['1×','1.5×','2×','0.5×'];
+const DELAY   = 3200;
+const FIELDS  = [
+  { id:'f-name',  val:'Harsh Pandey', delay:100 },
+  { id:'f-dob',   val:'25/12/2002',   delay:380 },
+  { id:'f-limit', val:'97,000',        delay:640 }
+];
+
+let cur = 0, playing = false, speedIdx = 0, techOn = false;
+let playTimer = null, timerRaf = null, timerStart = null, fillDone = false;
+
+/* ══════════════════════════════
+   PARTICLES (screen 0)
+══════════════════════════════ */
+function initParticles() {
+  const canvas = document.getElementById('particleCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.offsetWidth, H = canvas.offsetHeight;
+  canvas.width = W; canvas.height = H;
+
+  const particles = Array.from({length:30}, () => ({
+    x: Math.random() * W,
+    y: Math.random() * H,
+    r: Math.random() * 2 + 0.5,
+    vx: (Math.random() - 0.5) * 0.4,
+    vy: (Math.random() - 0.5) * 0.4,
+    a: Math.random() * 0.4 + 0.1
+  }));
+
+  function draw() {
+    ctx.clearRect(0,0,W,H);
+    particles.forEach(p => {
+      p.x += p.vx; p.y += p.vy;
+      if (p.x < 0) p.x = W; if (p.x > W) p.x = 0;
+      if (p.y < 0) p.y = H; if (p.y > H) p.y = 0;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+      ctx.fillStyle = `rgba(244,121,32,${p.a})`;
+      ctx.fill();
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+}
+window.addEventListener('load', initParticles);
+
+/* ══════════════════════════════
+   COUNTDOWN
+══════════════════════════════ */
+let cdSecs = 23*3600 + 47*60 + 12;
+function updateCd() {
+  const h = Math.floor(cdSecs/3600);
+  const m = Math.floor((cdSecs%3600)/60);
+  const s = cdSecs % 60;
+  const el = document.getElementById('countdownEl');
+  if (el) el.textContent = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  if (cdSecs > 0) cdSecs--;
+}
+updateCd();
+setInterval(updateCd, 1000);
+
+/* ══════════════════════════════
+   CLOCK
+══════════════════════════════ */
+function tickClock() {
+  const d = new Date();
+  document.getElementById('clk').textContent =
+    String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+}
+tickClock(); setInterval(tickClock, 15000);
+
+/* ══════════════════════════════
+   NAVIGATION
+══════════════════════════════ */
+function jumpTo(n) { if (n !== cur) slide(cur, n, n > cur ? 1 : -1); }
+function go(d) {
+  const n = cur + d;
+  if (n < 0 || n >= TOTAL) return;
+  slide(cur, n, d);
+  if (playing) resetAuto();
+}
+
+function slide(from, to, dir) {
+  const fEl = document.getElementById('s'+from);
+  const tEl = document.getElementById('s'+to);
+  if (!fEl || !tEl) return;
+
+  tEl.style.cssText = `transition:none; transform:translateX(${dir>0?'110%':'-110%'}); opacity:0;`;
+  tEl.classList.add('active');
+
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    tEl.style.cssText = 'transition:transform 0.45s cubic-bezier(0.4,0,0.2,1),opacity 0.32s ease; transform:translateX(0); opacity:1;';
+    fEl.style.cssText = `transition:transform 0.45s cubic-bezier(0.4,0,0.2,1),opacity 0.32s ease; transform:translateX(${dir>0?'-60px':'60px'}); opacity:0;`;
+    setTimeout(() => {
+      fEl.classList.remove('active');
+      fEl.style.cssText = '';
+      tEl.style.cssText = '';
+      if (to === 6 && !fillDone) { fillDone=true; animFill(); }
+      if (to !== 6) fillDone = false;
+      if (to === 7) spawnConfetti();
+    }, 450);
+  }));
+
+  cur = to;
+  refresh();
+}
+
+/* ══════════════════════════════
+   FILL ANIMATION (S6)
+══════════════════════════════ */
+function animFill() {
+  const fieldData = [
+    { id:'f-name',  val:'Harsh Pandey', delay:100 },
+    { id:'f-dob',   val:'25/12/2002',   delay:380 },
+    { id:'f-limit', val:'97,000',        delay:640 }
+  ];
+  fieldData.forEach(({id, val, delay}, idx) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = '';
+    el.style.borderColor = 'var(--border)';
+    el.style.background = 'white';
+    el.style.fontWeight = '';
+
+    setTimeout(() => {
+      el.style.borderColor = 'var(--bob)';
+      el.style.background = '#FFF8F2';
+      el.style.boxShadow = '0 0 0 3px rgba(244,121,32,0.1)';
+      let i = 0;
+      const iv = setInterval(() => {
+        el.textContent = val.slice(0, i+1);
+        i++;
+        if (i >= val.length) {
+          clearInterval(iv);
+          el.style.borderColor = 'var(--green)';
+          el.style.background = '#F2FFF8';
+          el.style.boxShadow = '0 0 0 3px rgba(0,192,107,0.1)';
+          el.style.fontWeight = '800';
+          if (idx === 2) {
+            const pb = document.getElementById('proceedBtn');
+            if (pb) { pb.style.opacity='1'; pb.style.pointerEvents=''; }
+          }
+        }
+      }, 36);
+    }, delay);
+  });
+}
+
+/* ══════════════════════════════
+   CONFETTI (S7)
+══════════════════════════════ */
+function spawnConfetti() {
+  const container = document.getElementById('confettiContainer');
+  if (!container) return;
+  container.innerHTML = '';
+  const colors = ['#F47920','#FF9B50','#00C06B','#FFD700','#FF4757','#4A90E2','#FF6B35'];
+  for (let i = 0; i < 35; i++) {
+    const p = document.createElement('div');
+    p.className = 'confetti-piece';
+    p.style.left = Math.random()*100 + '%';
+    p.style.top = '0';
+    p.style.background = colors[Math.floor(Math.random()*colors.length)];
+    p.style.width = (Math.random()*8+4) + 'px';
+    p.style.height = (Math.random()*8+4) + 'px';
+    p.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+    p.style.animationDelay = Math.random()*1.2 + 's';
+    p.style.animationDuration = (Math.random()*1.5+2) + 's';
+    container.appendChild(p);
+  }
+}
+
+/* ══════════════════════════════
+   AUTOPLAY
+══════════════════════════════ */
+function togglePlay() {
+  playing = !playing;
+  document.getElementById('playIco').textContent = playing ? '⏸' : '▶';
+  document.getElementById('playTxt').textContent  = playing ? 'Pause' : 'Auto-Play';
+  document.getElementById('playBtn').classList.toggle('active', playing);
+  if (playing) { startTimerBar(); schedNext(); }
+  else { clearTimeout(playTimer); stopTimerBar(); }
+}
+function schedNext() {
+  if (!playing) return;
+  const d = DELAY / SPEEDS[speedIdx];
+  playTimer = setTimeout(() => {
+    if (!playing) return;
+    jumpTo(cur >= TOTAL-1 ? 0 : cur+1);
+    if (playing) { startTimerBar(); schedNext(); }
+  }, d);
+}
+function startTimerBar() {
+  stopTimerBar();
+  timerStart = performance.now();
+  const d = DELAY / SPEEDS[speedIdx];
+  const tick = () => {
+    if (!playing) return;
+    const pct = Math.min((performance.now()-timerStart)/d*100, 100);
+    document.getElementById('timerFill').style.width = pct + '%';
+    if (pct < 100) timerRaf = requestAnimationFrame(tick);
+  };
+  timerRaf = requestAnimationFrame(tick);
+}
+function stopTimerBar() {
+  cancelAnimationFrame(timerRaf);
+  document.getElementById('timerFill').style.width = '0%';
+}
+function resetAuto() {
+  clearTimeout(playTimer); stopTimerBar();
+  if (playing) { startTimerBar(); schedNext(); }
+}
+function cycleSpeed() {
+  speedIdx = (speedIdx+1) % SPEEDS.length;
+  document.getElementById('spdBtn').textContent = SLABELS[speedIdx];
+  if (playing) resetAuto();
+}
+
+/* ══════════════════════════════
+   TECH TOGGLE
+══════════════════════════════ */
+function toggleTech() {
+  techOn = !techOn;
+  document.getElementById('ttTrack').classList.toggle('on', techOn);
+  document.getElementById('ttLabel').textContent = techOn ? 'Hide Technical Details' : 'Show Technical Details';
+  document.getElementById('techPanel').classList.toggle('show', techOn);
+}
+
+/* ══════════════════════════════
+   REFRESH UI
+══════════════════════════════ */
+function refresh() {
+  document.getElementById('prevBtn').toggleAttribute('disabled', cur===0);
+  document.getElementById('nextBtn').toggleAttribute('disabled', cur===TOTAL-1);
+
+  document.querySelectorAll('.dot').forEach((d,i) => {
+    d.classList.toggle('active', i===cur);
+    d.classList.toggle('done', i<cur);
+  });
+  document.querySelectorAll('.tps').forEach(s => {
+    const n = parseInt(s.dataset.step);
+    s.classList.toggle('active', n===cur);
+    s.classList.toggle('done', n<cur);
+    s.querySelector('.tps-n').textContent = n < cur ? '✓' : n+1;
+  });
+  document.getElementById('stepEl').textContent = String(cur+1).padStart(2,'0')+' / '+String(TOTAL).padStart(2,'0');
+  document.getElementById('scrnName').textContent = NAMES[cur];
+}
+
+/* ══════════════════════════════
+   KEYBOARD
+══════════════════════════════ */
+document.addEventListener('keydown', e => {
+  if (e.key==='ArrowRight') go(1);
+  if (e.key==='ArrowLeft')  go(-1);
+  if (e.key===' ') { e.preventDefault(); togglePlay(); }
+});
+
+/* ══════════════════════════════
+   GOAL GRADIENT: animate bar on load
+══════════════════════════════ */
+setTimeout(() => {
+  const b = document.getElementById('psBar');
+  if (b) b.style.width = '12%';
+}, 800);
+
+refresh();
+</script>
+</body>
+</html>
